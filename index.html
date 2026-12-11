@@ -381,6 +381,19 @@ button.g-n{cursor:pointer}
 .hroom select{font-family:var(--display);font-weight:800;font-size:1.4rem;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:4px 10px;min-height:46px}
 .hrm{font-family:var(--display);font-weight:800;font-size:1.05rem;color:var(--accent);background:var(--tint);border-radius:8px;padding:2px 8px;min-width:48px;text-align:center}
 .hcard .eh strong{flex:1}
+.htabs{margin-top:12px}
+.tbadge{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--warn);color:#fff;font-size:.75rem;line-height:20px}
+.linkbtn{border:0;background:none;padding:0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end}
+.ascrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
+.ascrow input{grid-column:1/-1;background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;color:inherit;font:inherit}
+.ascl{align-self:center;font-size:.92rem}.ascg{display:flex;gap:4px}
+.crhck{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.crhbox{background:var(--surface);border:1.5px solid var(--line);border-left:5px solid var(--warn);border-radius:0 14px 14px 0;padding:4px 14px}
+.crhbox.ok{border-left-color:var(--ok)}.crhbox[open]{padding-bottom:12px}
+.crhbox summary{min-height:46px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.okline{margin:0;color:var(--ok);font-weight:600;font-size:.9rem}
+.crhprev{white-space:pre-wrap;word-wrap:break-word;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:.84rem;line-height:1.45;max-height:60vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -1667,20 +1680,21 @@ function cTodos(e){
 }
 const NSL=['1a Vigilance','1b Orientation','1c Commandes','2 Oculomotricité','3 Champ visuel','4 Paralysie faciale','5a Membre sup. gauche','5b Membre sup. droit','6a Membre inf. gauche','6b Membre inf. droit','7 Ataxie','8 Sensibilité','9 Langage','10 Dysarthrie','11 Extinction, négligence'];
 const NSS=['vigilance','orientation','commandes','oculomotricité','champ visuel','face','MSG','MSD','MIG','MID','ataxie','sensibilité','langage','dysarthrie','négligence'];
-let nsOpen=false;
+let nsOpen=false, ns2Open=false;
 const nihT=()=>TOOLS.find(x=>x.id==='nihss');
-function nsCalc(e){ const t=nihT(), s=e.ns; if(!s) return null; let tot=0,miss=0; t.items.forEach((it,i)=>{ if(s[i]==null||s[i]<0) miss++; else tot+=it.o[s[i]][1]; }); return {tot,miss}; }
-function nsDetail(e){ const t=nihT(); return (e.ns||[]).map((k,i)=>k>=0&&k!=null&&(t.items[i].o[k][1]>0||t.items[i].o[k][2])?NSS[i]+' '+(t.items[i].o[k][2]||t.items[i].o[k][1]):null).filter(Boolean).join(', '); }
-function nsSum(e){ const r=nsCalc(e); if(!r) return '<span class="muted">À coter</span>'; if(r.miss) return '<span class="muted">'+(15-r.miss)+' items sur 15</span>';
-  const it=nihT().interp(r.tot); return `<b class="nstot ${it[1]}">${r.tot}</b><span class="muted">${esc(it[0])}${e.nsT?', coté à '+hhmm(e.nsT):''}</span>`; }
-function nsItem(e,i){ const it=nihT().items[i], k=e.ns?e.ns[i]:-1, sel=k>=0&&k!=null;
-  return `<div class="nsit" data-ni="${i}"><div class="nsh"><span class="nsl">${NSL[i]}</span><span class="nsopts">${it.o.map((o,j)=>`<button class="nso" data-ca="ns" data-i="${i}" data-k="${j}" aria-pressed="${k===j}" aria-label="${esc(NSL[i])} : ${o[2]||o[1]}, ${esc(o[0])}">${o[2]||o[1]}</button>`).join('')}</span></div>
+function nsCalc(e,nk){ const t=nihT(), s=e[nk||'ns']; if(!s) return null; let tot=0,miss=0; t.items.forEach((it,i)=>{ if(s[i]==null||s[i]<0) miss++; else tot+=it.o[s[i]][1]; }); return {tot,miss}; }
+function nsDetail(e,nk){ const t=nihT(); return (e[nk||'ns']||[]).map((k,i)=>k>=0&&k!=null&&(t.items[i].o[k][1]>0||t.items[i].o[k][2])?NSS[i]+' '+(t.items[i].o[k][2]||t.items[i].o[k][1]):null).filter(Boolean).join(', '); }
+function nsSum(e,nk){ nk=nk||'ns'; const r=nsCalc(e,nk), tk=nk==='ns'?'nsT':nk+'T'; if(!r) return '<span class="muted">À coter</span>'; if(r.miss) return '<span class="muted">'+(15-r.miss)+' items sur 15</span>';
+  const it=nihT().interp(r.tot); return `<b class="nstot ${it[1]}">${r.tot}</b><span class="muted">${esc(it[0])}${e[tk]?', coté à '+hhmm(e[tk]):''}</span>`; }
+function nsItem(e,i,nk){ nk=nk||'ns'; const it=nihT().items[i], k=e[nk]?e[nk][i]:-1, sel=k>=0&&k!=null, na=nk==='ns'?'':` data-nk="${nk}"`;
+  return `<div class="nsit" data-ni="${i}"${na}><div class="nsh"><span class="nsl">${NSL[i]}</span><span class="nsopts">${it.o.map((o,j)=>`<button class="nso" data-ca="ns"${na} data-i="${i}" data-k="${j}" aria-pressed="${k===j}" aria-label="${esc(NSL[i])} : ${o[2]||o[1]}, ${esc(o[0])}">${o[2]||o[1]}</button>`).join('')}</span></div>
    <p class="nsd">${sel?esc(it.o[k][0]):it.o.map(o=>'<span><b>'+(o[2]||o[1])+'</b> '+esc(o[0])+'</span>').join('')}</p></div>`; }
-function nsBlock(e){
-  return `<details class="nsbox"${nsOpen?' open':''}><summary><span class="nsti">NIHSS</span><span class="nssum" id="nssum">${nsSum(e)}</span></summary>
-   <div class="chips"><button class="chip sm" data-ca="ns0">Tout à 0</button>${e.ns?'<button class="chip sm" data-ca="nsclr">Effacer</button>':''}</div>
-   <div class="nsl-wrap">${nihT().items.map((x,i)=>nsItem(e,i)).join('')}</div></details>`; }
+function nsBlock(e,nk,title){ nk=nk||'ns'; const na=nk==='ns'?'':` data-nk="${nk}"`, op=nk==='ns'?nsOpen:ns2Open;
+  return `<details class="nsbox"${na}${op?' open':''}><summary><span class="nsti">${title||'NIHSS'}</span><span class="nssum" id="nssum${nk==='ns'?'':nk}">${nsSum(e,nk)}</span></summary>
+   <div class="chips"><button class="chip sm" data-ca="ns0"${na}>Tout à 0</button>${e[nk]?`<button class="chip sm" data-ca="nsclr"${na}>Effacer</button>`:''}</div>
+   <div class="nsl-wrap">${nihT().items.map((x,i)=>nsItem(e,i,nk)).join('')}</div></details>`; }
 function nsSync(e){ const r=nsCalc(e); if(r&&!r.miss){ e.nihss=String(r.tot); e.nsT=Date.now(); } }
+function ns2Sync(e){ const r=nsCalc(e,'ns2'); if(r&&!r.miss){ e.snihss=String(r.tot); e.ns2T=Date.now(); } }
 function carnetEntry(e){
   const tf=(k,l,ph,area)=>`<div class="cf"><label for="c-${k}">${l}</label>${area?`<textarea id="c-${k}" data-ck="${k}" rows="3" placeholder="${ph||''}">${esc(e[k]||'')}</textarea>`:`<input id="c-${k}" data-ck="${k}" type="text" autocomplete="off" placeholder="${ph||''}" value="${esc(e[k]||'')}">`}</div>`;
   const tg=(k,l)=>`<button class="chip" data-ca="tog" data-k="${k}" aria-pressed="${!!e[k]}">${l}</button>`;
@@ -1728,7 +1742,7 @@ function carnetEntry(e){
   </section>`;
 }
 /* ---------- Patients hospitalisés ---------- */
-let HOSP=[], hOpen=null, hConfirm='', hAddRoom=false;
+let HOSP=[], hOpen=null, hConfirm='', hAddRoom=false, hTab='fiche';
 const ROOMS0=['524','525','526','527','528','529','530','531']; let ROOMS=[];
 try{ const r=localStorage.getItem('gn-rooms'); if(r){ const a=JSON.parse(r); if(Array.isArray(a)) ROOMS=a; } }catch(e){}
 const allRooms=()=>[...ROOMS0,...ROOMS.filter(x=>!ROOMS0.includes(x))];
@@ -1750,7 +1764,7 @@ HOSP.forEach(hMig);
 const H_CT=[['ta','TA','mmHg'],['fc','FC','/min'],['fr','FR','/min'],['sat','SpO2','%'],['temp','T°','°C'],['gly','Glycémie','g/L']];
 function hCtLine(e){ const c=e.ct||{}, a=H_CT.filter(x=>c[x[0]]).map(x=>(x[0]==='sat'?'SpO2 ':x[0]==='temp'?'T° ':x[0]==='gly'?'glycémie ':x[1]+' ')+c[x[0]]+(x[2].startsWith('/')?x[2]:' '+x[2]));
   return 'Constantes : '+(a.length?a.join(', '):'TA    mmHg, FC    /min, FR    /min, SpO2    %, T°    °C, glycémie    g/L'); }
-function hNew(){ const e={id:'h'+Date.now().toString(36)+Math.floor(Math.random()*1e4),t:Date.now(),entree:(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date()),ex:H_EX.map(n=>({n,s:0,r:'',v:2})),re:H_RE.map(n=>({n,s:0,r:'',v:2})),av:[],tt:[],todos:[]}; HOSP.unshift(e); hSave(); hOpen=e.id; hConfirm=''; nsOpen=false; }
+function hNew(){ const e={id:'h'+Date.now().toString(36)+Math.floor(Math.random()*1e4),t:Date.now(),entree:(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date()),ex:H_EX.map(n=>({n,s:0,r:'',v:2})),re:H_RE.map(n=>({n,s:0,r:'',v:2})),av:[],tt:[],todos:[]}; HOSP.unshift(e); hSave(); hOpen=e.id; hConfirm=''; nsOpen=false; ns2Open=false; hTab='fiche'; }
 function hJ(e){ if(!e.entree) return ''; const d=Math.floor((new Date().setHours(0,0,0,0)-new Date(e.entree+'T00:00').getTime())/864e5); return d>=0?'J'+d:''; }
 const hDate=iso=>iso?iso.split('-').reverse().join('/'):'';
 function hWho(e){ return [e.nom||'Patient sans nom',e.age?e.age+' ans':''].filter(Boolean).join(', '); }
@@ -1771,17 +1785,20 @@ function hListBlock(k,quick,ph){ const e=hGet(), L=e[k]||[], base=k==='ex'?H_EX:
   return `<div class="hrows">${L.map((x,i)=>hStRow(k,x,i,!base.includes(x.n))).join('')||'<p class="small muted">Rien pour l\'instant.</p>'}</div>
    ${q.length?`<div class="chips">${q.map(n=>`<button class="chip sm" data-ha="ladd" data-l="${k}" data-v="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>`:''}
    <div class="addrow"><input id="hnew-${k}" type="text" autocomplete="off" placeholder="${ph}" aria-label="${ph}"><button class="ghost" data-ha="ladd" data-l="${k}">Ajouter</button></div>`; }
-function hTtRow(x,i){ return `<div class="ttrow"><div class="ttl"><input data-hl="tt" data-i="${i}" data-f="n" type="text" autocomplete="off" placeholder="Médicament" aria-label="Médicament" value="${esc(x.n||'')}"><input data-hl="tt" data-i="${i}" data-f="d" type="text" autocomplete="off" placeholder="Dose" aria-label="Dose" value="${esc(x.d||'')}"><button class="ghost small hdel" data-ha="ldel" data-l="tt" data-i="${i}" aria-label="Retirer ${esc(x.n||'la ligne')}">×</button></div>
-   <div class="ttp">${PR.map((p,j)=>`<button class="tp" data-ha="tp" data-i="${i}" data-j="${j}" aria-pressed="${!!(x.p&&x.p[j])}">${p}</button>`).join('')}<input data-hl="tt" data-i="${i}" data-f="c" type="text" autocomplete="off" placeholder="Autre : si besoin, 1 j sur 2…" aria-label="Précision de la prise" value="${esc(x.c||'')}"></div></div>`; }
+function hTtRow(x,i,l){ l=l||'tt'; return (`<div class="ttrow"><div class="ttl"><input data-hl="tt" data-i="${i}" data-f="n" type="text" autocomplete="off" placeholder="Médicament" aria-label="Médicament" value="${esc(x.n||'')}"><input data-hl="tt" data-i="${i}" data-f="d" type="text" autocomplete="off" placeholder="Dose" aria-label="Dose" value="${esc(x.d||'')}"><button class="ghost small hdel" data-ha="ldel" data-l="tt" data-i="${i}" aria-label="Retirer ${esc(x.n||'la ligne')}">×</button></div>
+   <div class="ttp">${PR.map((p,j)=>`<button class="tp" data-ha="tp" data-i="${i}" data-j="${j}" aria-pressed="${!!(x.p&&x.p[j])}">${p}</button>`).join('')}<input data-hl="tt" data-i="${i}" data-f="c" type="text" autocomplete="off" placeholder="Autre : si besoin, 1 j sur 2…" aria-label="Précision de la prise" value="${esc(x.c||'')}"></div>${l==='so'?`<div class="ttp"><button class="tp" data-ha="sotog" data-i="${i}" aria-pressed="${!!x.lc}">au long cours</button><input data-hl="so" data-i="${i}" data-f="f" type="text" autocomplete="off" placeholder="Forme : cp, sachet, gélule…" aria-label="Forme" value="${esc(x.f||'')}"></div>`:''}</div>`).replace(/data-hl="tt"/g,`data-hl="${l}"`).replace(/data-l="tt"/g,`data-l="${l}"`).replace(/data-ha="tp"/g,`data-ha="tp" data-l="${l}"`); }
 function hTf(e,k,l,ph,rows){ return `<div class="cf"><label for="h-${k}">${l}</label>${rows?`<textarea id="h-${k}" data-hk="${k}" rows="${rows}" placeholder="${ph||''}">${esc(e[k]||'')}</textarea>`:`<input id="h-${k}" data-hk="${k}" type="text" autocomplete="off" placeholder="${ph||''}" value="${esc(e[k]||'')}">`}</div>`; }
 function hChips(e,k,opts){ return `<div class="chips">${opts.map(o=>`<button class="chip sm" data-ha="pick" data-k="${k}" data-v="${esc(o)}" aria-pressed="${e[k]===o}">${esc(o)}</button>`).join('')}</div>`; }
 function hEntry(e){
   const quick=['Récupérer les résultats','Prévenir la famille','Prévoir la sortie','Écrire le CRH'].filter(q=>!(e.todos||[]).some(x=>x.x===q));
   const ns=nsBlock(e).replace(/data-ca=/g,'data-ha=');
   const rooms=allRooms(); if(e.lit&&!rooms.includes(e.lit)) rooms.push(e.lit);
-  app.innerHTML=`<div class="tool-head"><div class="line"><button class="back asbtn" data-ha="back">Carnet</button><label class="hroom"><span>Chambre</span><select data-hk="lit" aria-label="Chambre"><option value=""${e.lit?'':' selected'}>–</option>${rooms.map(r=>`<option value="${esc(r)}"${e.lit===r?' selected':''}>${esc(r)}</option>`).join('')}<option value="__add">+ Ajouter</option></select></label></div>
+  const head=`<div class="tool-head"><div class="line"><button class="back asbtn" data-ha="back">Carnet</button><label class="hroom"><span>Chambre</span><select data-hk="lit" aria-label="Chambre"><option value=""${e.lit?'':' selected'}>–</option>${rooms.map(r=>`<option value="${esc(r)}"${e.lit===r?' selected':''}>${esc(r)}</option>`).join('')}<option value="__add">+ Ajouter</option></select></label></div>
   ${hAddRoom?`<div class="addrow"><input id="hroom-new" type="text" inputmode="numeric" autocomplete="off" placeholder="Numéro de la nouvelle chambre" aria-label="Nouvelle chambre"><button class="ghost" data-ha="roomadd">Ajouter</button></div>`:''}
-  <h1>${esc(e.nom||'Nouveau patient')}</h1><span class="small muted"><span id="hsaved">${cStoreOK?'Enregistré sur cet appareil':'Non enregistré'}</span>${hJ(e)?' · '+hJ(e)+' d\'hospitalisation':''}</span></div>
+  <h1>${esc(e.nom||'Nouveau patient')}</h1><span class="small muted"><span id="hsaved">${cStoreOK?'Enregistré sur cet appareil':'Non enregistré'}</span>${hJ(e)?' · '+hJ(e)+' d\'hospitalisation':''}</span>
+  <div class="seg htabs" role="tablist"><button role="tab" data-ha="tab" data-v="fiche" aria-pressed="${hTab!=='crh'}">Fiche</button><button role="tab" data-ha="tab" data-v="crh" aria-pressed="${hTab==='crh'}">CRH${hTab!=='crh'&&crhChecks(e).length?' <span class="tbadge">'+crhChecks(e).length+'</span>':''}</button></div></div>`;
+  if(hTab==='crh'){ app.innerHTML=head+hCrh(e); return; }
+  app.innerHTML=head+`
   <section class="fsec"><h2>Identité</h2>
    <div class="two nomage"><div class="cf"><label for="h-nom">Nom, prénom</label><input id="h-nom" data-hk="nom" type="text" autocomplete="off" placeholder="Initiales ou nom" value="${esc(e.nom||'')}"></div><div class="cf"><label for="h-age">Âge</label><input id="h-age" data-hk="age" type="text" inputmode="numeric" autocomplete="off" placeholder="ans" value="${esc(e.age||'')}"></div></div>
    <div class="cf"><label for="h-entree">Entré le</label><input id="h-entree" data-hk="entree" type="date" value="${esc(e.entree||'')}"></div>
@@ -1812,10 +1829,8 @@ function hEntry(e){
   </section>
   <section class="fsec"><h2>Sortie</h2>
    <span class="lab">Mode de sortie</span>${hChips(e,'sortie',H_SO)}
-   <div class="two hid2"><div class="cf"><label for="h-sdate">Date prévue</label><input id="h-sdate" data-hk="sdate" type="date" value="${esc(e.sdate||'')}"></div><div class="cf"><label for="h-smrs">Rankin à la sortie</label><input id="h-smrs" data-hk="smrs" type="text" inputmode="numeric" autocomplete="off" placeholder="0 à 6" value="${esc(e.smrs||'')}"></div></div>
-   ${hTf(e,'snihss','NIHSS à la sortie','')}
-   ${hTf(e,'concl','Conclusion, diagnostic final','Topo de toute la prise en charge : diagnostic, traitement de phase aiguë, étiologie retenue, traitement de sortie…',4)}
-   ${hTf(e,'suivi','Suivi après la sortie','Consultation neurovasculaire, imagerie de contrôle, bilan à compléter, arrêt de travail, conduite…',3)}
+   <div class="cf"><label for="h-sdate">Date prévue</label><input id="h-sdate" data-hk="sdate" type="date" value="${esc(e.sdate||'')}"></div>
+   <p class="small muted">Rankin et NIHSS de sortie, traitement de sortie, suivi et diagnostic final : <button class="linkbtn" data-ha="tab" data-v="crh">onglet CRH</button>.</p>
   </section>
   <section class="fsec"><h2>À faire</h2>
    <div id="htodos">${(e.todos||[]).map((x,i)=>`<div class="todo"><button class="chk" data-ha="todotog" data-i="${i}" aria-pressed="${!!x.done}" aria-label="${x.done?'Fait':'À faire'} : ${esc(x.x)}"></button><span class="${x.done?'tdone':''}">${esc(x.x)}</span><button class="ghost small" data-ha="tododel" data-i="${i}" aria-label="Retirer ${esc(x.x)}">Retirer</button></div>`).join('')}</div>
@@ -1823,7 +1838,8 @@ function hEntry(e){
    ${quick.length?`<div class="chips">${quick.map(q=>`<button class="chip sm" data-ha="todoquick" data-v="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>`:''}
   </section>
   <section class="fsec"><div id="hfb"></div>
-   <button class="copy wide" data-ha="copy">Copier la fiche (pour le CRH)</button>
+   <button class="copy wide" data-ha="tab" data-v="crh">Préparer le CRH</button>
+   <button class="ghost wide" data-ha="copy">Copier la fiche (notes brutes)</button>
    <button class="ghost wide" data-ha="sorti">${e.sorti?'Remettre dans les patients en cours':'Patient sorti : ranger la fiche'}</button>
    ${hConfirm==='del'?`<div class="card"><p><b>Supprimer cette fiche ?</b> C'est définitif.</p><div class="chips"><button class="chip danger" data-ha="del2">Oui, supprimer</button><button class="chip" data-ha="cancel">Annuler</button></div></div>`:'<button class="ghost wide" data-ha="del">Supprimer la fiche</button>'}
   </section>`;
@@ -1844,11 +1860,259 @@ function hText(e){
   sec('Conclusion',e.concl); sec('Suivi',e.suivi);
   const rest=(e.todos||[]).filter(x=>!x.done).map(x=>x.x); if(rest.length) sec('Reste à faire',rest.join(' ; '));
   return L.join('\n').trim(); }
+/* ---------- CRH (onglet de la fiche patient) ---------- */
+const CRH_MODELE=`Modèle CRH USINV (validé avec le chef, nov. 2026)
+
+Règles générales
+- Texte brut à coller dans Word : titres en MAJUSCULES, tirets simples, pas de markdown.
+- Abréviations médicales courantes tolérées : cp, TA, FC, IVSE, DVE, HSA, MSG/MID, AVC, IRM, ECG, NIHSS, LDL, HbA1c, PRADO, FA, ACFA, FLAIR, TOF... Rester lisible : pas d'abréviations rares ou ambiguës.
+- L'essentiel seulement : phrases courtes, pas de répétitions, pas de détail inutile. Utile pour la prise en charge future (le neurologue relit surtout le Diagnostic final en consultation).
+- NIHSS : chaque score est toujours détaillé, avec le total suivi des items cotés (ex. "NIHSS à 3 : paralysie faciale centrale gauche 2, dysarthrie 1"). Un NIHSS à 0 s'écrit "NIHSS à 0, examen neurologique normal".
+- [ ] pour toute info manquante ; ne rien inventer. Signaler en 1 ligne à la fin seulement les points importants (incohérences, décision thérapeutique discutable).
+- Données patient anonymisées.
+- Évolution neurologique : NIHSS initial et NIHSS de sortie détaillés seulement, sans les NIHSS intermédiaires ; une phrase sur la rééducation qui en découle (ex. "négligence visuelle gauche nécessitant une rééducation orthoptique" ; aphasie : "L'échelle LAST est évaluée à 14/15. Une rééducation orthophonique est donc recommandée.").
+- Pas de ligne "Au total" après la biologie ; signaler une anomalie biologique seulement si elle compte pour la prise en charge (dans l'extra-neurologique : ex. hypokaliémie supplémentée, CPK après station au sol prolongée).
+- Examens paracliniques : compte rendu collé, sans ajouter de ligne "Conclusion" quand l'examen est normal.
+- ASCOD : une ligne courte par lettre, justification en quelques mots ; grader aussi les lettres non causales (A3 plaques sans sténose, S3 lacune ancienne) ; finir par une phrase "Il s'agit donc d'un AVC ... dû à ...".
+- Traitement de sortie : moment de prise précis ("1 sachet le midi au long cours", "1 comprimé le soir"), substitut nicotinique avec dosage.
+- Pas de lignes [ ] superflues : ne garder un [ ] que pour une donnée vraiment attendue.
+- FA (de novo ou connue) : mentionner l'ECG/la télémétrie dès l'histoire et dans les paracliniques ; CHA2DS2-VASc chiffré dans les facteurs de risque cardiovasculaire ; thérapeutique : bolus d'Aspégic éventuel "relayé par ELIQUIS (apixaban) 5 mg matin et soir à partir du ..." (délai selon la taille de l'infarctus), "à poursuivre au long cours" ; pas d'antiagrégant ni de Lovenox associés. Vérifier les critères de réduction de dose (âge ≥ 80 ans, poids ≤ 60 kg, créatinine ≥ 133 µmol/L).
+- Non-thrombolyse si heure de début inconnue : motif précis "lésion visible en FLAIR".
+
+Structure
+MOTIF D'HOSPITALISATION : symptôme de survenue brutale ou motif court.
+Antécédents : médicaux, chirurgicaux (avec année), gynéco-obstétricaux si pertinent, familiaux.
+Mode de vie : profession, lieu et mode de vie (avec qui, aides à domicile, proches à proximité) ; latéralité, autonomie, score de Rankin modifié ; alcool et tabac ; allergie ; poids / taille / IMC si disponible.
+Traitement : NOM COMMERCIAL (DCI) dosage : posologie (1 cp le matin et le soir, soit 2 cp/24h).
+HISTOIRE DE LA MALADIE : récit court et chronologique : début (ou dernière fois vu en bon état), symptômes, prise en charge initiale (hôpital, NIHSS détaillé, ECG, imagerie résumée), avis spécialisés, décision de thrombolyse/thrombectomie et pourquoi, bolus antiplaquettaire, transfert et sa raison. Au total : diagnostic topographique + mécanisme + terrain.
+EXAMENS COMPLEMENTAIRES : bilan biologique (trame bio du service, valeurs réalisées seulement, anomalies signalées) ; examens paracliniques (comptes rendus collés).
+ÉVOLUTION : Sur le plan neurologique (phrases, NIHSS initial / sortie détaillés, déficits résiduels, retentissement fonctionnel, rééducation, tests cognitifs avec motif et interprétation) ; Sur le plan extra-neurologique ; Sur le plan des facteurs de risque cardiovasculaire (âge/sexe, HTA, FA avec CHA2DS2-VASc, LDL chiffré, HbA1c, IMC, tabac/alcool) ; Sur le plan étiologique (ASCOD avec grade + justification, phrase de conclusion, ce qui sera complété en externe ; AVC hémorragique : hypothèse retenue, ce qui est éliminé, IRM à 3 mois avec date ; hors AVC : facteurs déclenchants) ; Sur le plan thérapeutique (reperfusion ou non avec motif, antiagrégation ou anticoagulation, statine, plan antihypertenseur, Lovenox pendant l'alitement, modifications du traitement habituel, éducation thérapeutique, bilans décidés, justification kiné/orthophonie).
+Diagnostic final : paragraphe complet (patient, motif, diagnostic topographique et étiologie, tableau initial et NIHSS détaillé, reperfusion, traitement, évolution et NIHSS de sortie détaillé, éléments notables, mode de sortie et date, examen de suivi clé). Score de Rankin modifié de sortie.
+OBJECTIFS : LDL < 0,55 g/L ; TA < 160/100 mmHg les 3 premières semaines puis < 130/80 mmHg (patient hypertendu), < 130/80 mmHg si AVC hémorragique chez un diabétique ; HbA1c si diabète.
+SUIVI : consultation post-AVC (date, heure, médecin) ; autres consultations ; Holter ECG 72 heures et ETT chez un cardiologue (si non faits et pas de FA) ; IRM (date ou délai) ; passage infirmier si besoin ; bilan biologique à 1, 3 et 6 mois et 10 jours avant la consultation (NFS, plaquettes, TP, TCA, ionogramme sanguin, urée, créatinine, DFG, ASAT, ALAT, GGT, PAL, HbA1c, glycémie à jeun, cholestérol total, LDL, HDL, TG) ; ordonnances de rééducation ; éducation thérapeutique ; conduite automobile ; appel du 15.
+TRAITEMENT DE SORTIE : forme et posologie précises, dates de début/arrêt explicites, "au long cours" pour les antithrombotiques définitifs ; décroissances par paliers ; antalgiques "si douleur" avec intervalle et maximum ; IPP si double antiagrégation ; arrêts écrits explicitement en fin de liste ; tout traitement introduit doit y figurer et toute modification doit être justifiée dans la partie thérapeutique.
+MODE DE SORTIE : retour à domicile le ... avec PRADO / transfert en soins de suite et réadaptation le .... Prochaine consultation le ... à ... avec le Dr ....
+
+Relecture : cohérence des dates (consultation post-AVC entre 2 et 6 mois), unités (LDL en g/L), Rankin de sortie cohérent avec l'état fonctionnel, symptômes cohérents entre histoire, NIHSS et diagnostic final, traitements introduits présents à la sortie, pas de phrase inachevée ni de champ vide.`;
+let crhChkOpen=false;
+const CRH_TYPES=['AVC ischémique','AIT','AVC hémorragique','Autre (crises…)'];
+const CRH_NS=['trouble de la vigilance','désorientation','non-exécution des ordres','trouble oculomoteur','atteinte du champ visuel','paralysie faciale','déficit du membre supérieur gauche','déficit du membre supérieur droit','déficit du membre inférieur gauche','déficit du membre inférieur droit','ataxie','hypoesthésie','aphasie','dysarthrie','extinction ou négligence'];
+const CRH_DCI=[[/^kard/i,'KARDEGIC (acide acétylsalicylique)','sachet'],[/^clopido|^plavix/i,'PLAVIX (clopidogrel)','cp'],[/^atorva|^tahor/i,'TAHOR (atorvastatine)','cp'],[/^apixa|^eliquis/i,'ELIQUIS (apixaban)','cp'],[/^rivaro|^xarelto/i,'XARELTO (rivaroxaban)','cp'],[/^enoxa|^énoxa|^lovenox/i,'LOVENOX (énoxaparine)','injection sous-cutanée'],[/^parac|^doliprane/i,'DOLIPRANE (paracétamol)','cp']];
+const CRH_OBJTA=['< 160/100 mmHg 3 semaines puis < 130/80 mmHg','< 130/80 mmHg','< 140/90 mmHg'];
+const crhAVC=e=>/AVC|AIT/.test(e.atype||''), crhIsch=e=>e.atype==='AVC ischémique'||e.atype==='AIT';
+const cT=v=>String(v==null?'':v).trim();
+const cNum=v=>{ const n=parseFloat(String(v||'').replace(',','.')); return isNaN(n)?null:n; };
+const cFr=n=>String(n).replace('.',',');
+const cLines=t=>cT(t).split('\n').map(x=>x.trim()).filter(Boolean).map(x=>/^[-•–]/.test(x)?'- '+x.replace(/^[-•–]\s*/,''):'- '+x);
+function crhJoin(a){ return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1]; }
+function crhNs(e,nk){ const r=nsCalc(e,nk); if(!r||r.miss) return ''; if(r.tot===0) return 'NIHSS à 0, examen neurologique normal';
+  const t=nihT(), d=(e[nk]||[]).map((k,i)=>{ const o=t.items[i].o[k]; if(!o) return null; if(o[2]==='X') return CRH_NS[i]+' non cotable'; return o[1]>0?CRH_NS[i]+' '+o[1]:null; }).filter(Boolean);
+  return 'NIHSS à '+r.tot+' : '+d.join(', '); }
+function crhImc(e){ const p=cNum(e.poids), t=cNum(e.taille); if(!p||!t) return null; const m=t>3?t/100:t; return Math.round(p/(m*m)*10)/10; }
+function crhAge(e){ return cNum(e.age); }
+function crhVasc(e){ const a=crhAge(e), it=[['Insuffisance cardiaque',e.vic?1:0],['HTA',e.hta?1:0],['Âge ≥ 75 ans',a!=null&&a>=75?2:0],['Diabète',e.diab?1:0],['AVC, AIT ou embolie',e.vav?2:0],['Maladie vasculaire',e.vvasc?1:0],['Âge 65 à 74 ans',a!=null&&a>=65&&a<75?1:0],['Sexe féminin',e.sexe==='Femme'?1:0]];
+  return {tot:it.reduce((s,x)=>s+x[1],0),it:it.filter(x=>x[1]),ok:a!=null&&!!e.sexe}; }
+function evolPlans(t){ t=String(t||''); const o={neuro:'',extra:'',frcv:'',etio:'',ther:'',more:[],autre:''}, re=/^Sur le plan ([^:\n]*):[ \t]*/gim, P=[]; let m;
+  while((m=re.exec(t))) P.push({k:m[1].trim(),s:m.index,b:re.lastIndex});
+  let autre=t.slice(0,P.length?P[0].s:t.length);
+  P.forEach((p,i)=>{ let body=t.slice(p.b,i+1<P.length?P[i+1].s:t.length); const dm=body.search(/^\d{1,2}\/\d{1,2}( \(J\d+\))? :/m); if(dm>=0){ autre+='\n'+body.slice(dm); body=body.slice(0,dm); } body=body.trim(); if(!body) return;
+    const k=/extra/i.test(p.k)?'extra':/neuro/i.test(p.k)?'neuro':/risque|facteur/i.test(p.k)?'frcv':/tiolog/i.test(p.k)?'etio':/rapeut/i.test(p.k)?'ther':'';
+    if(k) o[k]=(o[k]?o[k]+'\n':'')+body; else o.more.push(['Sur le plan '+p.k,body]); });
+  o.autre=autre.split('\n').filter(l=>!/^\s*Constantes\s*:/i.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  o.has=!!(o.neuro||o.extra||o.frcv||o.etio||o.ther||o.more.length); return o; }
+function crhTtLine(x){ const n=cT(x.n); if(!n) return ''; const d=CRH_DCI.find(q=>q[0].test(n)), name=d?d[1]:n, f=cT(x.f)||(d?d[2]:'cp'), dose=cT(x.d).replace(/\s*SC$/i,'');
+  const mo=PR.filter((_,j)=>x.p&&x.p[j]).map(p=>p==='coucher'?'au coucher':'le '+p), k=mo.length, c=cT(x.c);
+  let pos=k?'1 '+f+' '+crhJoin(mo)+(k>1?', soit '+k+' '+(f==='injection sous-cutanée'?'injections':f)+'/24h':''):'';
+  pos=[pos,c].filter(Boolean).join(' ')+(x.lc?' au long cours':'');
+  return '- '+name+(dose?' '+dose:'')+(pos?' : '+pos:' : [ ]'); }
+const CRH_SO={'RAD':'Retour à domicile','RAD avec aides':'Retour à domicile avec aides','HAD':'Hospitalisation à domicile','SMR (ex-SSR)':'Transfert en soins de suite et réadaptation','Neurologie ou UNV':'Transfert en service de neurologie','Autre service':'Transfert dans le service de [ ]','EHPAD':'Retour en EHPAD','Décès':'Décès'};
+const CRH_LIEU={'Domicile seul':'vit seul à domicile','Domicile en couple ou en famille':'vit à domicile en couple ou en famille','EHPAD':'vit en EHPAD','Foyer, résidence':'vit en foyer ou en résidence'};
+const CRH_AUTO={'Autonome':'autonome dans les actes de la vie quotidienne','Aide partielle':'aide partielle pour les actes de la vie quotidienne','Dépendant':'dépendant pour les actes de la vie quotidienne'};
+function crhConsult(e){ return (crhAVC(e)?'Consultation post-AVC':'Consultation de neurologie')+' le '+(e.cdate?hDate(e.cdate):'[ ]')+' à '+(cT(e.cheure)?cT(e.cheure).replace(':','h'):'[ ]')+' avec le Dr '+(cT(e.cdr)||'[ ]'); }
+function crhFrcv(e){ const a=crhAge(e), who=(e.sexe==='Femme'?'Femme':e.sexe==='Homme'?'Homme':'Patient')+(a!=null?' de '+a+' ans':''), it=[];
+  if(e.hta) it.push('hypertension artérielle'+(cT(e.htap)?' '+cT(e.htap):''));
+  if(e.fa){ const v=crhVasc(e); it.push((e.fatype==='FA de novo'?'fibrillation atriale découverte pendant le séjour':e.fatype==='FA connue'?'fibrillation atriale connue':'fibrillation atriale')+', CHA2DS2-VASc à '+(v.ok?v.tot:'[ ]')); }
+  if(e.dysl||cT(e.ldl)) it.push((e.dysl?'dyslipidémie':'')+(cT(e.ldl)?(e.dysl?' avec ':'')+'LDL à '+cT(e.ldl)+' g/L':''));
+  if(e.diab||cT(e.hba1c)) it.push((e.diab?'diabète':'')+(cT(e.hba1c)?(e.diab?', ':'')+'HbA1c à '+cT(e.hba1c)+' %':''));
+  const imc=crhImc(e); if(imc) it.push('IMC à '+cFr(imc)+' kg/m²');
+  if(e.tabac) it.push(e.tabac==='Actif'?'tabagisme actif'+(cT(e.tabp)?' ('+cT(e.tabp)+')':''):e.tabac==='Sevré'?'tabagisme sevré'+(cT(e.tabp)?' ('+cT(e.tabp)+')':''):'pas de tabagisme');
+  if(e.alcool==='Chronique') it.push("consommation d'alcool chronique"+(cT(e.alcp)?' ('+cT(e.alcp)+')':''));
+  return it.length?who+' : '+it.join(', ')+'.':''; }
+function crhText(e){
+  const L=[], P=evolPlans(e.evol), avc=crhAVC(e), isch=crhIsch(e), push=(...a)=>L.push(...a);
+  push("MOTIF D'HOSPITALISATION",cT(e.diag)||'[ ]','');
+  push('Antécédents :',...(cT(e.atcd)?cLines(e.atcd):['- [ ]']),'');
+  const mv=[...cLines(e.mdv)], idn=[e.lat, CRH_LIEU[e.lieu], CRH_AUTO[e.auto]].filter(Boolean);
+  if(idn.length||e.mrs0) mv.push('- '+[idn.join(', '),e.mrs0?'score de Rankin modifié = '+e.mrs0:''].filter(Boolean).join(', ').replace(/^./,c=>c.toUpperCase()));
+  if(e.tabac) mv.push('- '+(e.tabac==='Actif'?'Tabagisme actif':e.tabac==='Sevré'?'Tabagisme sevré':'Pas de tabagisme')+(e.tabac!=='Non-fumeur'&&cT(e.tabp)?' ('+cT(e.tabp)+')':''));
+  if(e.alcool) mv.push('- '+(e.alcool==='Pas de consommation'?"Pas de consommation d'alcool":e.alcool==='Occasionnelle'?"Consommation d'alcool occasionnelle":"Consommation d'alcool chronique")+(cT(e.alcp)?' ('+cT(e.alcp)+')':''));
+  mv.push('- Allergie : '+(cT(e.allerg)||'[ ]'));
+  const imc=crhImc(e); if(cT(e.poids)||cT(e.taille)) mv.push('- '+[cT(e.poids)?'Poids '+cT(e.poids)+' kg':'',cT(e.taille)?'taille '+cT(e.taille)+' cm':'',imc?'IMC '+cFr(imc)+' kg/m²':''].filter(Boolean).join(', '));
+  push('Mode de vie :',...mv,'');
+  push('Traitement :',...(cT(e.tthab)?cLines(e.tthab):['- [ ]']),'');
+  let hdm=cT(e.hdm)||'[ ]'; const n1=crhNs(e,'ns'); if(n1&&!/NIHSS/i.test(hdm)) hdm+='\n'+n1+'.';
+  push('HISTOIRE DE LA MALADIE',hdm,'');
+  const ex=(e.ex||[]), bio=ex.find(x=>/biolog/i.test(x.n)), para=[];
+  if(cT(e.ecg)) para.push("- ECG d'entrée : "+cT(e.ecg));
+  ex.filter(x=>x.s===3&&x!==bio).forEach(x=>para.push('- '+x.n+' : '+(cT(x.r)||'[ ]')));
+  push('EXAMENS COMPLEMENTAIRES','Bilan biologique : '+(bio&&bio.s===3&&cT(bio.r)?cT(bio.r):'[ ]'),'Examens paracliniques :',...(para.length?para:['- [ ]']),'');
+  const ev=[], cap=x=>x.replace(/^\s*\S/,c=>c.toUpperCase()), pl=(t,v,nl)=>{ v=cT(v); if(v) ev.push(t+(nl?' :\n':' : ')+v.split('\n').map((x,i)=>i||nl?cap(x):x).join('\n'),''); };
+  const n2=crhNs(e,'ns2'), ns2=n2?n2:cT(e.snihss)?'NIHSS à '+cT(e.snihss):avc?'NIHSS à [ ]':'';
+  pl('Sur le plan neurologique',[P.neuro,[n1?n1.replace(/^NIHSS/,'NIHSS initial'):'',ns2?ns2.replace(/^NIHSS/,'NIHSS de sortie'):''].filter(Boolean).join('. ')+((n1||ns2)?'.':'')].filter(Boolean).join('\n'));
+  pl('Sur le plan extra-neurologique',P.extra);
+  pl('Sur le plan des facteurs de risque cardiovasculaire',[crhFrcv(e),P.frcv].filter(Boolean).join('\n'));
+  let et=[];
+  if(isch){ const A=(e.asc||[]).map((x,i)=>x&&x.g!==''&&x.g!=null?'ASCOD'[i]+x.g+(cT(x.j)?' : '+cT(x.j):''):null).filter(Boolean); if(A.length){ et.push(...A); et.push(cT(e.etc)||"Il s'agit donc d'un "+(e.atype==='AIT'?'AIT':'AVC ischémique')+' [ ] dû à [ ].'); } }
+  if(e.atype==='AVC hémorragique'){ if(cT(e.hhyp)) et.push('Hypothèse retenue : '+cT(e.hhyp)+'.'); if(cT(e.helim)) et.push('Éliminé : '+cT(e.helim)+'.'); }
+  if(P.etio) et.push(P.etio);
+  pl('Sur le plan étiologique',et.join('\n'),isch&&(e.asc||[]).some(x=>x&&x.g!==''&&x.g!=null));
+  const rep=e.rep==='Thrombolyse'?'Thrombolyse intraveineuse':e.rep==='Thrombectomie'?'Thrombectomie mécanique':e.rep==='Thrombolyse et thrombectomie'?'Thrombolyse intraveineuse et thrombectomie mécanique':e.rep?"Pas de thrombolyse ni de thrombectomie":'';
+  pl('Sur le plan thérapeutique',[rep?rep+(cT(e.repm)?' : '+cT(e.repm):e.rep==='Ni l\'une ni l\'autre'?' : [motif]':'')+'.':'',P.ther].filter(Boolean).join('\n'));
+  P.more.forEach(x=>pl(x[0],x[1]));
+  if(!P.has&&P.autre) ev.push(P.autre,'');
+  push('ÉVOLUTION',...(ev.length?ev:['[ ]','']));
+  push('Diagnostic final :',cT(e.concl)||'[ ]','Score de Rankin modifié de sortie : '+(cT(e.smrs)||'[ ]'),'');
+  const ob=[]; if(isch) ob.push('- LDL < 0,55 g/L');
+  const ta=e.objta||(e.hta&&isch?CRH_OBJTA[0]:e.atype==='AVC hémorragique'&&e.diab?CRH_OBJTA[1]:''); if(ta) ob.push('- TA '+ta);
+  if(e.diab) ob.push('- HbA1c '+(cT(e.objhb)||'< [ ] %'));
+  if(ob.length) push('OBJECTIFS',...ob,'');
+  const su=['- '+crhConsult(e),...cLines(e.autc)];
+  if(e.holter==='À faire en externe') su.push('- Holter ECG 72 heures et échographie transthoracique chez un cardiologue');
+  if(cT(e.irm)) su.push('- IRM '+cT(e.irm).replace(/^IRM\s*/i,''));
+  su.push(...cLines(e.ide));
+  if(avc) su.push('- Bilan biologique à 1 mois, 3 mois et 6 mois, et 10 jours avant la prochaine consultation de neurologie : NFS, plaquettes, TP, TCA, ionogramme sanguin, urée, créatinine, DFG, ASAT, ALAT, GGT, PAL, HbA1c, glycémie à jeun, cholestérol total, LDL, HDL, TG');
+  su.push(...cLines(e.reedu)); if(e.etp) su.push('- Éducation thérapeutique AVC');
+  su.push(...cLines(e.suivi));
+  if(avc) su.push("- Information délivrée sur la contre-indication temporaire à la conduite automobile (minimum 15 jours) et sur la nécessité de passer devant un médecin agréé de la préfecture pour la reprise de la conduite","- En cas de symptômes évoquant un AVC (déviation de la bouche, faiblesse d'un côté du corps, trouble de l'élocution ou du langage, trouble de la vision, vertiges d'apparition brutale) : contacter le 15");
+  push('SUIVI',...su,'');
+  const so=(e.so||[]).map(crhTtLine).filter(Boolean);
+  push('TRAITEMENT DE SORTIE',...(so.length?so:['- [ ]']),...cLines(e.sarr),'');
+  const ms=e.sortie?CRH_SO[e.sortie]||e.sortie:'[ ]';
+  push('MODE DE SORTIE',(e.sortie==='Décès'?ms+(e.sdate?' le '+hDate(e.sdate):'')+'.':ms+' le '+(e.sdate?hDate(e.sdate):'[ ]')+(e.prado?' avec PRADO':'')+(cT(e.stransp)?' ('+cT(e.stransp)+')':'')+'. Prochaine c'+crhConsult(e).replace(/^Consultation (post-AVC|de neurologie)/,'onsultation')+'.'));
+  return L.join('\n').replace(/\n{3,}/g,'\n\n').trim(); }
+function crhDiagAuto(e){ const f=e.sexe==='Femme', a=crhAge(e), id=[e.lat?e.lat.toLowerCase()+(f&&e.lat==='Droitier'?'e':f&&e.lat==='Gaucher'?'ère':''):'', e.auto?CRH_AUTO[e.auto]+(e.mrs0?' (Rankin '+e.mrs0+')':''):'', CRH_LIEU[e.lieu]?(f?CRH_LIEU[e.lieu].replace('seul','seule'):CRH_LIEU[e.lieu]):''].filter(Boolean);
+  if(f) id.forEach((x,i)=>{ id[i]=x.replace(/^autonome/,'autonome').replace(/^dépendant/,'dépendante'); });
+  const lc=x=>/^[A-ZÀ-Ý][a-zà-ÿ]/.test(x)?x[0].toLowerCase()+x.slice(1):x, at=cT(e.atcd).split('\n').map(x=>lc(x.replace(/^[-•–]\s*/,'').trim())).filter(Boolean).join(', ');
+  const S=[(f?'Patiente':'Patient')+' de '+(a!=null?a:'[ ]')+' ans'+(id.length?', '+id.join(', '):'')+(at?', aux antécédents de '+at:'')+', '+(f?'hospitalisée':'hospitalisé')+' pour '+(cT(e.diag)?lc(cT(e.diag)):'[ ]')+'.'];
+  const n1=crhNs(e,'ns'); if(n1) S.push(n1.replace(/^NIHSS/,'NIHSS initial')+'.');
+  if(e.rep) S.push((e.rep==="Ni l'une ni l'autre"?'Pas de thrombolyse ni de thrombectomie'+(cT(e.repm)?' ('+cT(e.repm)+')':''):e.rep==='Thrombolyse'?'Thrombolyse intraveineuse':e.rep==='Thrombectomie'?'Thrombectomie mécanique':'Thrombolyse intraveineuse et thrombectomie mécanique')+'.');
+  if(cT(e.etc)) S.push(cT(e.etc));
+  const so=(e.so||[]).filter(x=>cT(x.n)).map(x=>{ const d=CRH_DCI.find(q=>q[0].test(cT(x.n))); return (d?d[1].replace(/ \(.*/,'').toLowerCase().replace(/^./,c=>c.toUpperCase()):cT(x.n))+(cT(x.d)?' '+cT(x.d):'')+(x.lc?' au long cours':''); });
+  if(so.length) S.push('Traitement de sortie : '+so.join(', ')+'.');
+  const n2=crhNs(e,'ns2'); if(n2) S.push(n2.replace(/^NIHSS/,'NIHSS de sortie')+'.');
+  if(e.sortie) S.push((CRH_SO[e.sortie]||e.sortie)+(e.sdate?' le '+hDate(e.sdate):'')+(e.prado?' avec PRADO':'')+'.');
+  if(cT(e.irm)) S.push('IRM '+cT(e.irm).replace(/^IRM\s*/i,'')+'.');
+  return S.join(' '); }
+function crhChecks(e){ const C=[], avc=crhAVC(e), isch=crhIsch(e), P=evolPlans(e.evol), so=(e.so||[]).filter(x=>cT(x.n)), soTxt=so.map(x=>x.n+' '+(x.d||'')).join(' | ')+' | '+cT(e.sarr);
+  if(!e.atype) C.push('Type de séjour à choisir (AVC ischémique, AIT, hémorragique, autre) : il règle les parties du CRH.');
+  if(!cT(e.smrs)) C.push('Rankin de sortie manquant.');
+  if(avc&&!crhNs(e,'ns2')&&!cT(e.snihss)) C.push('NIHSS de sortie à coter.');
+  if(avc&&!crhNs(e,'ns')) C.push("NIHSS d'entrée à coter (onglet Fiche).");
+  if(!cT(e.concl)) C.push('Diagnostic final à rédiger.');
+  if(isch&&(e.asc||[]).filter(x=>x&&x.g!==''&&x.g!=null).length<5) C.push('ASCOD incomplet : grade les 5 lettres, même les non causales.');
+  if(e.atype==='AVC hémorragique'&&!/3 mois/.test(cT(e.irm))) C.push('AVC hémorragique : IRM à 3 mois (avec date) à prévoir dans le suivi.');
+  if(!e.sortie) C.push('Mode de sortie à choisir.');
+  if(!e.sdate) C.push('Date de sortie manquante.');
+  if(e.sdate&&e.entree&&e.sdate<e.entree) C.push('La date de sortie est avant la date d\'entrée.');
+  if(e.sortie!=='Décès'){ if(!e.cdate||!cT(e.cheure)||!cT(e.cdr)) C.push('Consultation de suivi : date, heure et médecin à compléter.');
+    else if(avc){ const d0=new Date((e.sdate||new Date().toISOString().slice(0,10))+'T00:00'), d1=new Date(e.cdate+'T00:00'), mo=(d1-d0)/(30.44*864e5); if(mo<2||mo>6) C.push('Consultation post-AVC à '+cFr(Math.round(mo*10)/10)+' mois de la sortie : elle doit être entre 2 et 6 mois.'); } }
+  const ldl=cNum(e.ldl); if(ldl!=null&&ldl>5) C.push('LDL à '+cT(e.ldl)+' : à écrire en g/L.');
+  if(!so.length&&e.sortie!=='Décès') C.push('Traitement de sortie vide.');
+  const miss=(e.tt||[]).filter(x=>cT(x.n)&&!new RegExp(cT(x.n).split(/\s+/)[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(soTxt)).map(x=>cT(x.n));
+  if(so.length&&miss.length) C.push('Traitement en cours absent de la sortie : '+miss.join(', ')+'. À poursuivre, ou à écrire comme arrêt.');
+  const has=r=>so.some(x=>r.test(x.n));
+  const aag=has(/kard|aspirin|aspégic|aspegic|acétylsal|acetylsal|clopido|plavix|ticag|brilique/i), aco=has(/apixa|eliquis|rivaro|xarelto|dabiga|pradaxa|edoxa|lixiana|warfa|coumadine|fluindione|previscan/i);
+  if(e.fa&&aag&&aco) C.push('FA : antiagrégant associé à l\'anticoagulant à la sortie. Le modèle dit sans antiagrégant associé : justifie-le ou retire-le.');
+  if(aco&&has(/enoxa|énoxa|lovenox/i)) C.push('Lovenox et anticoagulant oral tous deux dans le traitement de sortie.');
+  if(has(/kard|aspirin|aspégic|aspegic|acétylsal|acetylsal/i)&&has(/clopido|plavix|ticag|brilique/i)&&!has(/prazol|inexium|mopral|ogast|lanzor|eupantol|inipomp/i)) C.push('Double antiagrégation sans IPP (lansoprazole 30 mg le matin).');
+  const api=so.find(x=>/apixa|eliquis/i.test(x.n));
+  if(e.fa&&api){ const a=crhAge(e), p=cNum(e.poids), cr=cNum(e.creat), n=(a!=null&&a>=80)+(p!=null&&p<=60)+(cr!=null&&cr>=133), unk=[a==null?'âge':'',p==null?'poids':'',cr==null?'créatinine':''].filter(Boolean), d=/2[,.]5/.test(api.d||'')?2.5:/5/.test(api.d||'')?5:null;
+    if(n>=2&&d!==2.5) C.push('Apixaban : '+n+' critères de réduction (âge ≥ 80 ans, poids ≤ 60 kg, créatinine ≥ 133 µmol/L) : la dose est 2,5 mg matin et soir.');
+    else if(n<2&&d===2.5&&!unk.length) C.push('Apixaban à 2,5 mg alors que moins de 2 critères de réduction sont présents : la dose est 5 mg matin et soir, sauf autre raison à écrire.');
+    else if(unk.length&&n<2) C.push('Apixaban : renseigne '+crhJoin(unk)+' pour vérifier les critères de réduction de dose.'); }
+  const lang=e.ns2&&e.ns2[12]>0, reOn=n=>(e.re||[]).some(x=>x.s>0&&new RegExp(n,'i').test(x.n))||new RegExp(n,'i').test(cT(e.reedu));
+  if(lang&&!reOn('orthophon')) C.push('Aphasie au NIHSS de sortie sans orthophonie prévue (échelle LAST ?).');
+  const m=cNum(e.smrs); if(m!=null&&m<=1&&(e.sortie==='SMR (ex-SSR)'||lang||cT(e.ide)||(e.ns2||[]).slice(6,10).some(k=>k>0))) C.push('Rankin de sortie à '+m+' : cohérent avec le déficit résiduel, la rééducation ou les aides prévues ?');
+  if(isch&&!e.fa&&!e.holter) C.push('Holter ECG 72 heures et échographie transthoracique : à faire en externe, déjà faits ou non indiqués ?');
+  if(P.has&&P.autre&&P.autre.replace(/^\d{1,2}\/\d{1,2}( \(J\d+\))? :\s*$/gm,'').trim()) C.push('Tes points du jour ne passent pas dans le CRH : reporte l\'essentiel dans les plans de l\'évolution.');
+  if(!P.has&&!P.autre) C.push("Évolution vide : rédige-la par plans dans l'onglet Fiche.");
+  if(e.fa&&!(crhVasc(e).ok)) C.push('CHA2DS2-VASc : il faut l\'âge et le sexe.');
+  return C; }
+function crhClaude(e){ const a={...e,nom:'Patient',lit:''};
+  return "Rédige le CRH final de ce patient en suivant strictement le modèle CRH USINV ci-dessous. Pars du brouillon généré par mon app : garde sa structure, rédige en phrases les parties en notes, complète avec les notes brutes, ne rien inventer ([ ] seulement pour une donnée vraiment attendue). Texte brut pour Word. Signale en 1 ligne à la fin seulement les points importants.\n\n=== MODÈLE CRH USINV ===\n"+CRH_MODELE+"\n\n=== BROUILLON GÉNÉRÉ PAR L'APP ===\n"+crhText(a)+"\n\n=== NOTES BRUTES DE LA FICHE ===\n"+hText(a); }
+function crhChkHTML(e){ const C=crhChecks(e); return C.length?`<summary>Relecture : ${C.length} point${C.length>1?'s':''} à vérifier</summary><ul class="crhck">${C.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>`:'<summary class="okline">Relecture : rien à signaler</summary><p class="small muted">Relis quand même le texte avant de le coller.</p>'; }
+function crhVascHTML(e){ const v=crhVasc(e); return v.ok?`<b>CHA2DS2-VASc à ${v.tot}</b>${v.it.length?' <span class="muted">('+v.it.map(x=>esc(x[0])+' '+x[1]).join(', ')+')</span>':''}`:'<span class="muted">CHA2DS2-VASc : renseigne l\'âge (onglet Fiche) et le sexe.</span>'; }
+function crhLive(e){ if(hTab!=='crh') return; const p=document.getElementById('crhprev'); if(p) p.textContent=crhText(e); const c=document.getElementById('crhchk'); if(c){ c.innerHTML=crhChkHTML(e); c.classList.toggle('ok',!crhChecks(e).length); } const v=document.getElementById('crhvasc'); if(v) v.innerHTML=crhVascHTML(e); const i=document.getElementById('crhimc'); if(i){ const m=crhImc(e); i.textContent=m?'IMC '+cFr(m)+' kg/m²':''; } }
+function hCrh(e){
+  if(!Array.isArray(e.asc)) e.asc=[0,1,2,3,4].map(()=>({g:'',j:''}));
+  const tg=(k,l)=>`<button class="chip sm" data-ha="tog" data-k="${k}" aria-pressed="${!!e[k]}">${l}</button>`;
+  const inp=(k,l,ph,mode,type)=>`<div class="cf"><label for="h-${k}">${l}</label><input id="h-${k}" data-hk="${k}" type="${type||'text'}"${mode?` inputmode="${mode}"`:''} autocomplete="off" placeholder="${ph||''}" value="${esc(e[k]||'')}"></div>`;
+  const avc=crhAVC(e), isch=crhIsch(e), P=evolPlans(e.evol), tq=H_TQ.filter(q=>!(e.so||[]).some(x=>x.n===q[0]));
+  const asc=['Athérosclérose','Petites artères','Cardiopathie','Autre cause','Dissection'];
+  return `<section class="fsec"><details id="crhchk" class="crhbox${crhChecks(e).length?'':' ok'}"${crhChkOpen?' open':''}>${crhChkHTML(e)}</details></section>
+  <section class="fsec"><h2>Type de séjour</h2>${hChips(e,'atype',CRH_TYPES)}</section>
+  <section class="fsec"><h2>Terrain</h2>
+   <span class="lab">Sexe</span>${hChips(e,'sexe',['Homme','Femme'])}
+   <div class="three">${inp('poids','Poids','kg','decimal')}${inp('taille','Taille','cm','decimal')}<p class="small muted" id="crhimc">${crhImc(e)?'IMC '+cFr(crhImc(e))+' kg/m²':''}</p></div>
+   <span class="lab">Rankin antérieur</span>${hChips(e,'mrs0',['0','1','2','3','4','5'])}
+   <span class="lab">Tabac</span>${hChips(e,'tabac',['Non-fumeur','Sevré','Actif'])}${e.tabac&&e.tabac!=='Non-fumeur'?inp('tabp','Précision','30 PA, sevré depuis 2015, substitut…'):''}
+   <span class="lab">Alcool</span>${hChips(e,'alcool',['Pas de consommation','Occasionnelle','Chronique'])}${e.alcool==='Chronique'?inp('alcp','Précision','Quantité par jour'):''}
+  </section>
+  <section class="fsec"><h2>Facteurs de risque cardiovasculaire</h2>
+   <div class="chips">${tg('hta','HTA')}${tg('diab','Diabète')}${tg('dysl','Dyslipidémie')}${tg('fa','Fibrillation atriale')}</div>
+   ${e.hta?inp('htap','HTA : précision','traitée, équilibrée sous amlodipine…'):''}
+   <div class="three">${inp('ldl','LDL','g/L','decimal')}${inp('hba1c','HbA1c','%','decimal')}${e.fa?inp('creat','Créatinine','µmol/L','decimal'):''}</div>
+   ${e.fa?`<div class="card">${hChips(e,'fatype',['FA connue','FA de novo'])}<div class="chips">${tg('vic','Insuffisance cardiaque')}${tg('vav','AVC, AIT ou embolie')}${tg('vvasc','Maladie vasculaire')}</div><p class="small muted">HTA, diabète, âge et sexe sont repris automatiquement. Le séjour actuel compte : coche « AVC, AIT ou embolie » pour un AVC ischémique ou un AIT.</p><p id="crhvasc">${crhVascHTML(e)}</p></div>`:''}
+  </section>
+  ${isch?`<section class="fsec"><h2>Phase aiguë</h2>${hChips(e,'rep',['Thrombolyse','Thrombectomie','Thrombolyse et thrombectomie',"Ni l'une ni l'autre"])}${e.rep?inp('repm',e.rep==="Ni l'une ni l'autre"?'Motif':'Précision',e.rep==="Ni l'une ni l'autre"?'Lésion visible en FLAIR, délai dépassé, NIHSS faible non invalidant…':'Délai, résultat (TICI 2b…)'):''}</section>`:''}
+  ${isch?`<section class="fsec"><h2>Étiologie : ASCOD</h2><p class="small muted">Grade chaque lettre, même les non causales. <a href="#ascod">Rappel des grades</a>.</p>
+   ${asc.map((n,i)=>`<div class="ascrow"><span class="ascl"><b>${'ASCOD'[i]}</b> ${n}</span><div class="ascg">${['0','1','2','3','9'].map(g=>`<button class="tp" data-ha="asc" data-i="${i}" data-v="${g}" aria-pressed="${e.asc[i].g===g}">${g}</button>`).join('')}</div><input data-hl="asc" data-i="${i}" data-f="j" type="text" autocomplete="off" placeholder="Justification en quelques mots" aria-label="Justification ${'ASCOD'[i]}" value="${esc(e.asc[i].j||'')}"></div>`).join('')}
+   ${hTf(e,'etc','Conclusion étiologique',"Il s'agit donc d'un AVC ischémique sylvien gauche dû à…",2)}</section>`:''}
+  ${e.atype==='AVC hémorragique'?`<section class="fsec"><h2>Étiologie de l'hématome</h2>${hTf(e,'hhyp','Hypothèse retenue','Hématome profond hypertensif…')}${hTf(e,'helim','Ce qui est éliminé','Malformation vasculaire à l\'angioscanner…')}</section>`:''}
+  <section class="fsec"><h2>Évolution</h2>
+   <p class="small muted">${P.has?'Les plans de ton évolution (onglet Fiche) passent dans le CRH : '+['neuro','extra','frcv','etio','ther'].filter(k=>P[k]).map(k=>({neuro:'neurologique',extra:'extra-neurologique',frcv:'facteurs de risque',etio:'étiologique',ther:'thérapeutique'})[k]).join(', ')+'.':'Ton évolution n\'est pas encore rédigée par plans : utilise « Insérer la trame par plans » dans l\'onglet Fiche.'}</p>
+   ${nsBlock(e,'ns2','NIHSS de sortie').replace(/data-ca=/g,'data-ha=')}
+   <span class="lab">Rankin à la sortie</span>${hChips(e,'smrs',['0','1','2','3','4','5','6'])}
+  </section>
+  <section class="fsec"><h2>Diagnostic final</h2>
+   ${hTf(e,'concl','Paragraphe complet','Patient, motif, diagnostic et étiologie, NIHSS initial, reperfusion, traitement, NIHSS de sortie, mode et date de sortie, examen de suivi clé…',6)}
+   <button class="chip sm" data-ha="diagauto">${cT(e.concl)?'Remplacer par une proposition':'Pré-remplir à partir de la fiche'}</button>
+   ${hConfirm==='diag'?`<div class="card"><p><b>Remplacer ton diagnostic final ?</b> Le texte actuel sera perdu.</p><div class="chips"><button class="chip danger" data-ha="diagauto2">Oui, remplacer</button><button class="chip" data-ha="cancel">Annuler</button></div></div>`:''}
+  </section>
+  <section class="fsec"><h2>Objectifs</h2>${isch?'<p class="small muted">LDL < 0,55 g/L ajouté automatiquement.</p>':''}<span class="lab">TA</span>${hChips(e,'objta',CRH_OBJTA)}${e.diab?inp('objhb','HbA1c','< 7 %'):''}</section>
+  <section class="fsec"><h2>Suivi</h2>
+   <div class="three">${inp('cdate',avc?'Consultation post-AVC':'Consultation de neurologie','','', 'date')}${inp('cheure','Heure','','','time')}${inp('cdr','Avec le Dr','Nom')}</div>
+   ${inp('irm','IRM','cérébrale de contrôle à 3 mois, le …')}
+   ${isch&&!e.fa?`<span class="lab">Holter ECG 72 h et ETT</span>${hChips(e,'holter',['À faire en externe','Déjà fait','Pas indiqué'])}`:''}
+   ${hTf(e,'autc','Autres consultations','Endocrinologie : demande envoyée le …, sera convoqué',2)}
+   ${hTf(e,'reedu','Ordonnances de rééducation','Kinésithérapie au cabinet pour rééducation de la marche…',2)}
+   ${hTf(e,'ide','Passage infirmier','Passage à domicile tous les jours pour délivrance des médicaments et prise de la tension',2)}
+   <div class="chips">${tg('etp','Éducation thérapeutique')}</div>
+   ${hTf(e,'suivi','Autre suivi','Arrêt de travail, bilan à compléter…',2)}
+   ${avc?'<p class="small muted">Ajoutés automatiquement : bilan biologique à 1, 3 et 6 mois, conduite automobile, appel du 15.</p>':''}
+  </section>
+  <section class="fsec"><h2>Traitement de sortie</h2>
+   <div class="ttlist">${(e.so||[]).map((x,i)=>hTtRow(x,i,'so')).join('')||'<p class="small muted">Aucun traitement de sortie noté.</p>'}</div>
+   <div class="chips">${(e.tt||[]).some(x=>cT(x.n)&&!(e.so||[]).some(y=>y.n===x.n))?'<button class="chip sm" data-ha="sofromtt">Reprendre les traitements en cours</button>':''}${tq.map(q=>`<button class="chip sm" data-ha="soadd" data-v="${esc(q[0])}">+ ${esc(q[0])}</button>`).join('')}<button class="chip sm" data-ha="soadd">+ Autre</button></div>
+   ${hTf(e,'sarr','Traitements arrêtés','Arrêt de la sitagliptine',2)}
+   <p class="small muted">Vérifie chaque dose. Les noms connus passent en NOM COMMERCIAL (DCI) ; la forme par défaut est le comprimé.</p>
+  </section>
+  <section class="fsec"><h2>Mode de sortie</h2>${hChips(e,'sortie',H_SO)}
+   <div class="cf"><label for="h-sdate2">Date de sortie</label><input id="h-sdate2" data-hk="sdate" type="date" value="${esc(e.sdate||'')}"></div>
+   <div class="chips">${tg('prado','PRADO')}</div>${inp('stransp','Transport, accompagnant','Ambulance, accompagné par sa fille…')}
+  </section>
+  <section class="fsec"><h2>Brouillon du CRH</h2>
+   <pre id="crhprev" class="crhprev">${esc(crhText(e))}</pre>
+   <div id="crhfb"></div>
+   <button class="copy wide" data-ha="crhcopy">Copier le brouillon pour Word</button>
+   <button class="ghost wide" data-ha="crhclaude">Copier pour Claude (modèle + brouillon + notes)</button>
+   <p class="small muted">« Copier pour Claude » retire le nom et la chambre. Vérifie que tes notes libres ne contiennent pas d'autre nom avant de coller.</p>
+  </section>`; }
 const H_TRAME="Sur le plan neurologique : \n\nSur le plan extra-neurologique : \n\nSur le plan des facteurs de risque cardiovasculaire : \n\nSur le plan étiologique : \n\nSur le plan thérapeutique : ";
 function hClick(b){
   const a=b.dataset.ha, re=top=>{ carnetView(); if(top) window.scrollTo(0,0); };
   if(a==='new'){ hNew(); re(1); return; }
-  if(a==='open'){ hOpen=b.dataset.id; hConfirm=''; nsOpen=false; re(1); return; }
+  if(a==='open'){ hOpen=b.dataset.id; hConfirm=''; nsOpen=false; ns2Open=false; hTab='fiche'; re(1); return; }
   const e=hGet(); if(!e) return;
   const keepY=f=>{ const y=window.scrollY; f(); hSave(); carnetView(); window.scrollTo(0,y); };
   if(a==='back'){ hOpen=null; hConfirm=''; hAddRoom=false; re(1); return; }
@@ -1860,17 +2124,27 @@ function hClick(b){
   if(a==='ladd'){ const k=b.dataset.l, inp=document.getElementById('hnew-'+k), v=b.dataset.v||(inp&&inp.value||'').trim(); if(!v) return; keepY(()=>{ (e[k]=e[k]||[]).push({n:v,s:1,r:'',v:2}); }); return; }
   if(a==='ldel'){ keepY(()=>{ e[b.dataset.l].splice(+b.dataset.i,1); }); return; }
   if(a==='tadd'){ const q=H_TQ.find(x=>x[0]===b.dataset.v); keepY(()=>{ (e.tt=e.tt||[]).push(q?{n:q[0],d:q[1],p:q[2].slice(),c:''}:{n:'',d:'',p:[0,0,0,0],c:''}); }); if(!q){ const l=app.querySelectorAll('.ttrow input[data-f="n"]'); if(l.length) l[l.length-1].focus(); } return; }
-  if(a==='tp'){ const x=e.tt[+b.dataset.i]; x.p=x.p||[0,0,0,0]; x.p[+b.dataset.j]=x.p[+b.dataset.j]?0:1; b.setAttribute('aria-pressed',!!x.p[+b.dataset.j]); hSave(); return; }
+  if(a==='tp'){ const x=e[b.dataset.l||'tt'][+b.dataset.i]; x.p=x.p||[0,0,0,0]; x.p[+b.dataset.j]=x.p[+b.dataset.j]?0:1; b.setAttribute('aria-pressed',!!x.p[+b.dataset.j]); hSave(); return; }
   if(a==='trame'){ keepY(()=>{ e.evol=hCtLine(e)+'\n\n'+H_TRAME; }); const t=document.getElementById('h-evol'); if(t){ t.focus(); const p=t.value.indexOf('Sur le plan neurologique : ')+27; t.setSelectionRange(p,p); } return; }
   if(a==='jour'){ const d=new Date(), j=hJ(e), tag=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+(j?' ('+j+')':'')+' : '; keepY(()=>{ e.evol=(e.evol?e.evol.replace(/\s+$/,'')+'\n\n':'')+tag+'\n'+hCtLine(e)+'\n'; }); const t=document.getElementById('h-evol'); if(t){ t.focus(); t.setSelectionRange(t.value.length,t.value.length); } return; }
-  if(a==='ns'){ const i=+b.dataset.i, k=+b.dataset.k; if(!e.ns) e.ns=Array(15).fill(-1); e.ns[i]=e.ns[i]===k?-1:k; nsSync(e); hSave();
-    const w=app.querySelector('.nsit[data-ni="'+i+'"]'); if(w) w.outerHTML=nsItem(e,i).replace(/data-ca=/g,'data-ha='); const sm=document.getElementById('nssum'); if(sm) sm.innerHTML=nsSum(e); return; }
-  if(a==='ns0'){ nsOpen=true; keepY(()=>{ e.ns=Array(15).fill(0); nsSync(e); }); return; }
-  if(a==='nsclr'){ nsOpen=true; keepY(()=>{ delete e.ns; delete e.nsT; delete e.nihss; }); return; }
+  if(a==='ns'){ const nk=b.dataset.nk||'ns', i=+b.dataset.i, k=+b.dataset.k; if(!e[nk]) e[nk]=Array(15).fill(-1); e[nk][i]=e[nk][i]===k?-1:k; nk==='ns'?nsSync(e):ns2Sync(e); hSave();
+    const w=app.querySelector('.nsit[data-ni="'+i+'"]'+(nk==='ns'?':not([data-nk])':'[data-nk="'+nk+'"]')); if(w) w.outerHTML=nsItem(e,i,nk).replace(/data-ca=/g,'data-ha='); const sm=document.getElementById('nssum'+(nk==='ns'?'':nk)); if(sm) sm.innerHTML=nsSum(e,nk); crhLive(e); return; }
+  if(a==='ns0'){ const nk=b.dataset.nk||'ns'; nk==='ns'?nsOpen=true:ns2Open=true; keepY(()=>{ e[nk]=Array(15).fill(0); nk==='ns'?nsSync(e):ns2Sync(e); }); return; }
+  if(a==='nsclr'){ const nk=b.dataset.nk||'ns'; if(nk==='ns'){ nsOpen=true; keepY(()=>{ delete e.ns; delete e.nsT; delete e.nihss; }); } else { ns2Open=true; keepY(()=>{ delete e.ns2; delete e.ns2T; }); } return; }
   if(a==='todoadd'||a==='todoquick'){ const inp=document.getElementById('htodo-new'), v=a==='todoquick'?b.dataset.v:(inp.value||'').trim(); if(!v) return; keepY(()=>{ (e.todos=e.todos||[]).push({x:v,done:false}); }); return; }
   if(a==='todotog'){ keepY(()=>{ const x=e.todos[+b.dataset.i]; x.done=!x.done; }); return; }
   if(a==='tododel'){ keepY(()=>{ e.todos.splice(+b.dataset.i,1); }); return; }
   if(a==='copy'){ clip(b,hText(e),'hfb'); return; }
+  if(a==='tab'){ hTab=b.dataset.v; hConfirm=''; re(1); return; }
+  if(a==='tog'){ keepY(()=>{ e[b.dataset.k]=!e[b.dataset.k]; }); return; }
+  if(a==='asc'){ keepY(()=>{ const x=e.asc[+b.dataset.i]; x.g=x.g===b.dataset.v?'':b.dataset.v; }); return; }
+  if(a==='sotog'){ const x=e.so[+b.dataset.i]; x.lc=!x.lc; b.setAttribute('aria-pressed',x.lc); hSave(); crhLive(e); return; }
+  if(a==='soadd'){ const q=H_TQ.find(x=>x[0]===b.dataset.v); keepY(()=>{ (e.so=e.so||[]).push(q?{n:q[0],d:q[1],p:q[2].slice(),c:'',lc:/Kardégic|Clopidogrel|Atorvastatine|Apixaban|Rivaroxaban/.test(q[0])}:{n:'',d:'',p:[0,0,0,0],c:''}); }); if(!q){ const l=app.querySelectorAll('.ttrow input[data-hl="so"][data-f="n"]'); if(l.length) l[l.length-1].focus(); } return; }
+  if(a==='sofromtt'){ keepY(()=>{ e.so=e.so||[]; (e.tt||[]).filter(x=>cT(x.n)&&!e.so.some(y=>y.n===x.n)).forEach(x=>e.so.push({n:x.n,d:x.d,p:(x.p||[0,0,0,0]).slice(),c:x.c||'',lc:/kard|clopido|atorva|apixa|rivaro|statine|eliquis|xarelto|plavix|tahor/i.test(x.n)})); }); return; }
+  if(a==='diagauto'){ if(cT(e.concl)){ hConfirm='diag'; keepY(()=>{}); return; } keepY(()=>{ e.concl=crhDiagAuto(e); }); return; }
+  if(a==='diagauto2'){ hConfirm=''; keepY(()=>{ e.concl=crhDiagAuto(e); }); return; }
+  if(a==='crhcopy'){ clip(b,crhText(e),'crhfb'); const t=(e.todos||[]).find(x=>x.x==='Écrire le CRH'&&!x.done); if(t){ t.done=true; hSave(); } return; }
+  if(a==='crhclaude'){ clip(b,crhClaude(e),'crhfb'); return; }
   if(a==='sorti'){ e.sorti=!e.sorti; hSave(); hOpen=null; re(1); return; }
   if(a==='del'){ hConfirm='del'; keepY(()=>{}); return; }
   if(a==='cancel'){ hConfirm=''; keepY(()=>{}); return; }
@@ -1881,7 +2155,7 @@ function hInput(el){ const e=hGet(); if(!e) return;
   if(el.dataset.hl==='ct'){ (e.ct=e.ct||{})[el.dataset.f]=el.value.trim(); }
   else if(el.dataset.hl){ const x=(e[el.dataset.hl]||[])[+el.dataset.i]; if(x) x[el.dataset.f]=el.value; }
   else { e[el.dataset.hk]=el.value; if(el.dataset.hk==='nom'){ const h=app.querySelector('.tool-head h1'); if(h) h.textContent=el.value||'Nouveau patient'; } }
-  hSave(); const s=document.getElementById('hsaved'); if(s) s.textContent=cStoreOK?'Enregistré sur cet appareil':'Non enregistré'; }
+  hSave(); const s=document.getElementById('hsaved'); if(s) s.textContent=cStoreOK?'Enregistré sur cet appareil':'Non enregistré'; crhLive(e); }
 function carnetView(){ const h=hOpen&&hGet(); if(h){ hEntry(h); return; } hOpen=null; const e=cGet(); if(e) carnetEntry(e); else { cOpen=null; carnetList(); } }
 function carnetClick(b){
   const a=b.dataset.ca, e=cGet(), re=(top)=>{ carnetView(); if(top) window.scrollTo(0,0); };
@@ -2036,7 +2310,7 @@ app.addEventListener('change',e=>{
   if(d.getTime()>Date.now()+6e4) d.setDate(d.getDate()-1);
   onset=d.getTime(); saveOnset(); document.getElementById('chrono').innerHTML=chronoHTML();
 });
-app.addEventListener('toggle',ev=>{ const d=ev.target; if(d.classList&&d.classList.contains('nsbox')) nsOpen=d.open; },true);
+app.addEventListener('toggle',ev=>{ const d=ev.target; if(d.id==='crhchk') crhChkOpen=d.open; if(d.classList&&d.classList.contains('nsbox')){ if(d.dataset.nk==='ns2') ns2Open=d.open; else nsOpen=d.open; } },true);
 app.addEventListener('keydown',e=>{ const hm=e.target.id&&e.target.id.match(/^hnew-(\w+)$|^htodo-new$/); if(e.key==='Enter'&&hm){ e.preventDefault(); const b=app.querySelector(e.target.id==='htodo-new'?'[data-ha=todoadd]':'[data-ha=ladd][data-l="'+hm[1]+'"]:not([data-v])'); if(b) hClick(b); const n=document.getElementById(e.target.id); if(n) n.focus(); return; }
   if(e.key==='Enter'&&e.target.id==='todo-new'){ e.preventDefault(); const b=app.querySelector('[data-ca=todoadd]'); if(b) carnetClick(b); const n=document.getElementById('todo-new'); if(n) n.focus(); } });
 window.addEventListener('hashchange',render);
